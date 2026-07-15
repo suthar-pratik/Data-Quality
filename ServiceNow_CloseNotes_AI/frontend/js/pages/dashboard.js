@@ -79,7 +79,7 @@ class DashboardPage {
           <div class="kpi-card-icon">✅</div>
         </div>
         <div class="kpi-card-value">${good}</div>
-        <div class="kpi-card-sub">${Math.round((good/total)*100)}% of total</div>
+        <div class="kpi-card-sub">${Math.round((good / total) * 100)}% of total</div>
       </div>
       <div class="kpi-card kpi-card--bad" onclick="window.location.hash='group-summary'">
         <div class="kpi-card-header">
@@ -87,7 +87,7 @@ class DashboardPage {
           <div class="kpi-card-icon">❌</div>
         </div>
         <div class="kpi-card-value">${bad}</div>
-        <div class="kpi-card-sub">${Math.round((bad/total)*100)}% of total</div>
+        <div class="kpi-card-sub">${Math.round((bad / total) * 100)}% of total</div>
       </div>
       <div class="kpi-card kpi-card--partial" onclick="window.location.hash='group-summary'">
         <div class="kpi-card-header">
@@ -95,7 +95,7 @@ class DashboardPage {
           <div class="kpi-card-icon">⚠️</div>
         </div>
         <div class="kpi-card-value">${partial}</div>
-        <div class="kpi-card-sub">${Math.round((partial/total)*100)}% of total</div>
+        <div class="kpi-card-sub">${Math.round((partial / total) * 100)}% of total</div>
       </div>
       <div class="kpi-card kpi-card--score">
         <div class="kpi-card-header">
@@ -112,75 +112,437 @@ class DashboardPage {
   renderCharts(data) {
     if (!data || data.length === 0) return;
 
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    const textColor = isDark ? '#94A3B8' : '#475569';
+
+    const isDark =
+      document.documentElement.getAttribute('data-theme') === 'dark';
+
+
+    const textColor = isDark ? '#CBD5E1' : '#475569';
+    const gridColor = isDark ? '#334155' : '#E2E8F0';
+
+
     Chart.defaults.color = textColor;
     Chart.defaults.font.family = "'Inter', sans-serif";
 
-    // Pie Chart
-    let good = 0, bad = 0, partial = 0;
+
+    // Destroy previous charts if page reloads
+    if (this.pieChartInstance) {
+      this.pieChartInstance.destroy();
+    }
+
+    if (this.barChartInstance) {
+      this.barChartInstance.destroy();
+    }
+
+
+
+    /*
+    =====================================================
+        CLOSE NOTES DISTRIBUTION - DOUGHNUT CHART
+    =====================================================
+    */
+
+
+    let good = 0;
+    let bad = 0;
+    let partial = 0;
+
+
     data.forEach(inc => {
-      if (inc.final_category === 'Good') good++;
-      else if (inc.final_category === 'Bad') bad++;
-      else partial++;
+
+      if (inc.final_category === 'Good') {
+        good++;
+      }
+      else if (inc.final_category === 'Bad') {
+        bad++;
+      }
+      else {
+        partial++;
+      }
+
     });
 
-    new Chart(document.getElementById('pieChart'), {
-      type: 'doughnut',
-      data: {
-        labels: ['Good', 'Bad', 'Partially Good'],
-        datasets: [{
-          data: [good, bad, partial],
-          backgroundColor: ['#16A34A', '#DC2626', '#F97316'],
-          borderWidth: 0
+
+    const total = data.length;
+
+
+    const pieCanvas =
+      document.getElementById('pieChart');
+
+
+    this.pieChartInstance = new Chart(
+      pieCanvas,
+      {
+
+        type: 'doughnut',
+
+        data: {
+
+          labels: [
+            'Good Quality',
+            'Bad Quality',
+            'Partially Good'
+          ],
+
+          datasets: [
+            {
+
+              data: [
+                good,
+                bad,
+                partial
+              ],
+
+
+              backgroundColor: [
+                '#22C55E',
+                '#EF4444',
+                '#F97316'
+              ],
+
+
+              hoverBackgroundColor: [
+                '#16A34A',
+                '#DC2626',
+                '#EA580C'
+              ],
+
+
+              borderWidth: 0,
+
+              spacing: 6,
+
+              borderRadius: 10
+
+            }
+          ]
+
+        },
+
+
+        options: {
+
+          responsive: true,
+
+          maintainAspectRatio: false,
+
+
+          cutout: '72%',
+
+
+          animation: {
+            animateRotate: true,
+            duration: 1200
+          },
+
+
+          plugins: {
+
+            legend: {
+
+              position: 'bottom',
+
+              labels: {
+                padding: 20,
+                usePointStyle: true
+              }
+
+            },
+
+
+            tooltip: {
+
+              callbacks: {
+
+                label: function (context) {
+
+                  const value =
+                    context.raw;
+
+
+                  const percentage =
+                    ((value / total) * 100)
+                      .toFixed(1);
+
+
+                  return `${value} incidents (${percentage}%)`;
+
+                }
+
+              }
+
+            }
+
+          }
+
+        },
+
+
+        plugins: [{
+
+          id: 'centerText',
+
+          beforeDraw(chart) {
+
+            const {
+              width,
+              height,
+              ctx
+            } = chart;
+
+
+            ctx.restore();
+
+
+            ctx.font =
+              "bold 28px Inter";
+
+
+            ctx.fillStyle =
+              textColor;
+
+
+            ctx.textAlign =
+              "center";
+
+
+            ctx.textBaseline =
+              "middle";
+
+
+            ctx.fillText(
+              total,
+              width / 2,
+              height / 2 - 8
+            );
+
+
+            ctx.font =
+              "14px Inter";
+
+
+            ctx.fillStyle =
+              "#64748B";
+
+
+            ctx.fillText(
+              "Incidents",
+              width / 2,
+              height / 2 + 22
+            );
+
+
+            ctx.save();
+
+          }
+
         }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { position: 'bottom' }
-        },
-        cutout: '70%'
-      }
-    });
 
-    // Bar Chart
+      }
+    );
+
+
+
+
+
+    /*
+    =====================================================
+        QUALITY BY ASSIGNMENT GROUP
+        HORIZONTAL STACKED BAR
+    =====================================================
+    */
+
+
     const groups = {};
+
+
     data.forEach(inc => {
-      const g = inc.assignment_group;
-      if (!groups[g]) groups[g] = { good: 0, bad: 0, partial: 0 };
-      if (inc.final_category === 'Good') groups[g].good++;
-      else if (inc.final_category === 'Bad') groups[g].bad++;
-      else groups[g].partial++;
-    });
 
-    const labels = Object.keys(groups);
-    const goodData = labels.map(l => groups[l].good);
-    const badData = labels.map(l => groups[l].bad);
-    const partialData = labels.map(l => groups[l].partial);
 
-    new Chart(document.getElementById('barChart'), {
-      type: 'bar',
-      data: {
-        labels: labels,
-        datasets: [
-          { label: 'Good', data: goodData, backgroundColor: '#16A34A' },
-          { label: 'Bad', data: badData, backgroundColor: '#DC2626' },
-          { label: 'Partially Good', data: partialData, backgroundColor: '#F97316' }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          x: { stacked: true, grid: { display: false } },
-          y: { stacked: true, grid: { color: isDark ? '#334155' : '#E2E8F0' } }
-        },
-        plugins: {
-          legend: { position: 'bottom' }
-        }
+      const group =
+        inc.assignment_group || "Unknown";
+
+
+      if (!groups[group]) {
+
+        groups[group] = {
+          good: 0,
+          bad: 0,
+          partial: 0
+        };
+
       }
+
+
+      if (inc.final_category === 'Good') {
+
+        groups[group].good++;
+
+      }
+      else if (inc.final_category === 'Bad') {
+
+        groups[group].bad++;
+
+      }
+      else {
+
+        groups[group].partial++;
+
+      }
+
+
     });
+
+
+
+    // Sort by bad quality first
+    const sortedGroups =
+      Object.entries(groups)
+        .sort(
+          (a, b) =>
+            b[1].bad - a[1].bad
+        )
+        .slice(0, 10);
+
+
+
+    const labels =
+      sortedGroups.map(x => x[0]);
+
+
+    const goodData =
+      sortedGroups.map(x => x[1].good);
+
+
+    const badData =
+      sortedGroups.map(x => x[1].bad);
+
+
+    const partialData =
+      sortedGroups.map(x => x[1].partial);
+
+
+
+    const barCanvas =
+      document.getElementById('barChart');
+
+
+
+    this.barChartInstance =
+      new Chart(
+        barCanvas,
+        {
+
+          type: 'bar',
+
+
+          data: {
+
+
+            labels,
+
+
+            datasets: [
+
+
+              {
+                label: 'Good',
+                data: goodData,
+                backgroundColor: '#22C55E',
+                borderRadius: 8
+              },
+
+
+              {
+                label: 'Bad',
+                data: badData,
+                backgroundColor: '#EF4444',
+                borderRadius: 8
+              },
+
+
+              {
+                label: 'Partially Good',
+                data: partialData,
+                backgroundColor: '#F97316',
+                borderRadius: 8
+              }
+
+            ]
+
+          },
+
+
+          options: {
+
+
+            indexAxis: 'y',
+
+
+            responsive: true,
+
+
+            maintainAspectRatio: false,
+
+
+            scales: {
+
+
+              x: {
+
+                stacked: true,
+
+                grid: {
+                  color: gridColor
+                }
+
+              },
+
+
+              y: {
+
+                stacked: true,
+
+                grid: {
+                  display: false
+                }
+
+              }
+
+
+            },
+
+
+            plugins: {
+
+
+              legend: {
+
+                position: 'bottom',
+
+                labels: {
+                  usePointStyle: true
+                }
+
+              },
+
+
+              tooltip: {
+
+                mode: 'index',
+
+                intersect: false
+
+              }
+
+            }
+
+
+          }
+
+        }
+
+      );
+
   }
 }
