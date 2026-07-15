@@ -1,0 +1,17 @@
+llm:
+  model: "llama3.1:8b"
+  host: "http://localhost:11434"
+
+scoring:
+  weights:
+    template_compliance: 20
+    root_cause_quality: 20
+    resolution_quality: 20
+    documentation: 10
+    related_records: 10
+    technical_explanation: 10
+    grammar: 5
+    future_troubleshooting_value: 5
+
+paths:
+  data_dir: "data"
