@@ -43,10 +43,11 @@ class GroupSummaryPage {
     const groups = {};
     data.forEach(inc => {
       const g = inc.assignment_group;
-      if (!groups[g]) groups[g] = { assignment_group: g, good: 0, bad: 0, partial: 0, total: 0 };
+      if (!groups[g]) groups[g] = { assignment_group: g, good: 0, bad: 0, needs_improvement: 0, not_filled: 0, total: 0 };
       if (inc.final_category === 'Good') groups[g].good++;
       else if (inc.final_category === 'Bad') groups[g].bad++;
-      else groups[g].partial++;
+      else if (inc.final_category === 'Needs Improvement') groups[g].needs_improvement++;
+      else if (inc.final_category === 'Not Filled') groups[g].not_filled++;
       groups[g].total++;
     });
 
@@ -60,8 +61,9 @@ class GroupSummaryPage {
       columns: [
         { key: 'assignment_group', label: 'Assignment Group' },
         { key: 'good', label: 'Good', render: (val, row) => `<span class="count-link count-link--good" data-group="${row.assignment_group}" data-cat="Good">${val}</span>` },
+        { key: 'needs_improvement', label: 'Needs Improvement', render: (val, row) => `<span class="count-link count-link--needs-improvement" data-group="${row.assignment_group}" data-cat="Needs Improvement">${val}</span>` },
         { key: 'bad', label: 'Bad', render: (val, row) => `<span class="count-link count-link--bad" data-group="${row.assignment_group}" data-cat="Bad">${val}</span>` },
-        { key: 'partial', label: 'Partially Good', render: (val, row) => `<span class="count-link count-link--partial" data-group="${row.assignment_group}" data-cat="Partially Good">${val}</span>` },
+        { key: 'not_filled', label: 'Not Filled', render: (val, row) => `<span class="count-link count-link--not-filled" data-group="${row.assignment_group}" data-cat="Not Filled">${val}</span>` },
         { key: 'total', label: 'Total' }
       ]
     });
@@ -82,4 +84,5 @@ class GroupSummaryPage {
       this.app.incidentModal.showIncidentDetail(inc);
     });
   }
+
 }

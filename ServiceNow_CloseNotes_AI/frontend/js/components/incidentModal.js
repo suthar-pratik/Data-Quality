@@ -65,8 +65,10 @@ class IncidentModal {
         { key: 'incident_number', label: 'Incident #' },
         { key: 'resolved_by', label: 'Resolved By' },
         { key: 'priority', label: 'Priority' },
-        { key: 'quality_score', label: 'Quality Score', render: (val) => {
-          const cls = val >= 75 ? 'score-good' : val >= 50 ? 'score-partial' : 'score-bad';
+        { key: 'quality_score', label: 'Quality Score', render: (val, row) => {
+          const cls = row.final_category === 'Not Filled' ? 'score-not-filled' :
+                      val >= 75 ? 'score-good' :
+                      val >= 50 ? 'score-needs-improvement' : 'score-bad';
           return `<div class="score-bar">
             <div class="score-bar-track"><div class="score-bar-fill ${cls}" style="width:${val}%"></div></div>
             <span class="score-bar-label">${val}%</span>
@@ -94,7 +96,9 @@ class IncidentModal {
      ---------------------------------------------------------------- */
   showIncidentDetail(incident) {
     const categoryClass = incident.final_category === 'Good' ? 'good' :
-                          incident.final_category === 'Bad' ? 'bad' : 'partial';
+                          incident.final_category === 'Bad' ? 'bad' :
+                          incident.final_category === 'Needs Improvement' ? 'needs-improvement' : 'not-filled';
+
 
     // Build missing sections feedback
     const missingSections = incident.missing_sections || [];

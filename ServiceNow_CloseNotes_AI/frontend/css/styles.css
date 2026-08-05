@@ -442,9 +442,14 @@ img {
   background: linear-gradient(90deg, #DC2626, #EF4444);
 }
 
-.kpi-card--partial::before {
+.kpi-card--needs-improvement::before {
   background: linear-gradient(90deg, #F97316, #FB923C);
 }
+
+.kpi-card--not-filled::before {
+  background: linear-gradient(90deg, #94A3B8, #CBD5E1);
+}
+
 
 .kpi-card--score::before {
   background: linear-gradient(90deg, #6366F1, #A78BFA);
@@ -482,10 +487,16 @@ img {
   color: var(--color-danger);
 }
 
-.kpi-card--partial .kpi-card-icon {
+.kpi-card--needs-improvement .kpi-card-icon {
   background: rgba(249, 115, 22, 0.1);
   color: var(--color-warning);
 }
+
+.kpi-card--not-filled .kpi-card-icon {
+  background: rgba(148, 163, 184, 0.1);
+  color: var(--text-muted);
+}
+
 
 .kpi-card--score .kpi-card-icon {
   background: rgba(99, 102, 241, 0.1);
@@ -684,10 +695,16 @@ img {
   color: var(--color-danger);
 }
 
-.badge--partial {
+.badge--needs-improvement {
   background: rgba(249, 115, 22, 0.12);
   color: var(--color-warning);
 }
+
+.badge--not-filled {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-muted);
+}
+
 
 .badge--info {
   background: rgba(14, 165, 233, 0.12);
@@ -716,9 +733,14 @@ img {
   color: var(--color-danger);
 }
 
-.count-link--partial {
+.count-link--needs-improvement {
   color: var(--color-warning);
 }
+
+.count-link--not-filled {
+  color: var(--text-muted);
+}
+
 
 /* ================================================================
    7. Charts
@@ -1279,9 +1301,14 @@ img {
   background: var(--color-success);
 }
 
-.score-bar-fill.score-partial {
+.score-bar-fill.score-needs-improvement {
   background: var(--color-warning);
 }
+
+.score-bar-fill.score-not-filled {
+  background: var(--text-muted);
+}
+
 
 .score-bar-fill.score-bad {
   background: var(--color-danger);

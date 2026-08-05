@@ -8,6 +8,26 @@ class IncidentClassifier:
         self.quality_engine = QualityEngine()
 
     def evaluate_incident(self, incident: IncidentRecord) -> dict:
+        # Handle empty/whitespace close notes as Not Filled
+        if not incident.close_notes or not incident.close_notes.strip():
+            return {
+                "incident_number": incident.inc_number,
+                "resolved_by": incident.resolved_by,
+                "assignment_group": incident.assignment_group,
+                "priority": incident.priority,
+                "description": incident.description,
+                "root_cause": incident.root_cause,
+                "close_notes": incident.close_notes,
+                "zone": incident.zone,
+                "original_category": "Not Filled",
+                "final_category": "Not Filled",
+                "confidence_score": 100,
+                "quality_score": 0,
+                "missing_sections": ["Analysis/Root Cause", "Resolution/Flow State", "Doc Used", "Related Records"],
+                "reason": ["Close Notes is empty or whitespace"],
+                "recommended_close_notes": ""
+            }
+
         llm_response = self.llm_service.evaluate_close_notes(incident.inc_number, incident.close_notes)
         final_score = self.quality_engine.calculate_hybrid_score(incident.close_notes, llm_response)
         
@@ -27,6 +47,7 @@ class IncidentClassifier:
             "description": incident.description,
             "root_cause": incident.root_cause,
             "close_notes": incident.close_notes,
+            "zone": incident.zone,
             "original_category": llm_response.category,
             "final_category": dashboard_category,
             "confidence_score": llm_response.confidence_score,
@@ -35,3 +56,4 @@ class IncidentClassifier:
             "reason": llm_response.reason,
             "recommended_close_notes": llm_response.recommended_close_notes
         }
+

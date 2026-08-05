@@ -39,6 +39,6 @@ class QualityEngine:
         elif score >= 75:
             return "Good"
         elif score >= 50:
-            return "Partially Good"
+            return "Needs Improvement"
         else:
             return "Bad"

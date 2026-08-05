@@ -19,14 +19,21 @@ class DashboardPage {
       </div>
       <div id="dashboard-content" style="display:none;">
         <div class="kpi-grid" id="kpi-container"></div>
-        <div class="charts-grid">
+        <div class="charts-grid" style="grid-template-columns: 1fr; max-width: 800px; margin: 0 auto var(--space-xl) auto;">
           <div class="chart-card">
-            <div class="chart-card-title">Close Notes Distribution</div>
-            <div class="chart-canvas-wrapper"><canvas id="pieChart"></canvas></div>
-          </div>
-          <div class="chart-card">
-            <div class="chart-card-title">Quality by Assignment Group</div>
-            <div class="chart-canvas-wrapper"><canvas id="barChart"></canvas></div>
+            <div class="chart-card-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-md); flex-wrap: wrap; gap: var(--space-sm);">
+              <div class="chart-card-title" style="margin-bottom: 0;">Zonal Distribution</div>
+              <div style="display: flex; align-items: center; gap: var(--space-sm);">
+                <label for="chart-zone-filter" class="fw-bold" style="font-size: 0.9rem;">Zone:</label>
+                <select id="chart-zone-filter" class="dropdown-select" style="padding: 4px 8px; font-size: 0.9rem; min-width: 100px;">
+                  <option value="All">All</option>
+                  <option value="APAC">APAC</option>
+                  <option value="AMER">AMER</option>
+                  <option value="EMEA">EMEA</option>
+                </select>
+              </div>
+            </div>
+            <div class="chart-canvas-wrapper" style="height: 350px;"><canvas id="pieChart"></canvas></div>
           </div>
         </div>
       </div>
@@ -52,13 +59,14 @@ class DashboardPage {
     }
 
     const total = data.length;
-    let good = 0, bad = 0, partial = 0;
+    let good = 0, bad = 0, needs_improvement = 0, not_filled = 0;
     let totalScore = 0;
 
     data.forEach(inc => {
       if (inc.final_category === 'Good') good++;
       else if (inc.final_category === 'Bad') bad++;
-      else partial++;
+      else if (inc.final_category === 'Needs Improvement') needs_improvement++;
+      else if (inc.final_category === 'Not Filled') not_filled++;
       totalScore += inc.quality_score;
     });
 
@@ -79,7 +87,15 @@ class DashboardPage {
           <div class="kpi-card-icon">✅</div>
         </div>
         <div class="kpi-card-value">${good}</div>
-        <div class="kpi-card-sub">${Math.round((good / total) * 100)}% of total</div>
+        <div class="kpi-card-sub">${total > 0 ? Math.round((good / total) * 100) : 0}% of total</div>
+      </div>
+      <div class="kpi-card kpi-card--needs-improvement" onclick="window.location.hash='group-summary'">
+        <div class="kpi-card-header">
+          <span class="kpi-card-label">Needs Improvement</span>
+          <div class="kpi-card-icon">⚠️</div>
+        </div>
+        <div class="kpi-card-value">${needs_improvement}</div>
+        <div class="kpi-card-sub">${total > 0 ? Math.round((needs_improvement / total) * 100) : 0}% of total</div>
       </div>
       <div class="kpi-card kpi-card--bad" onclick="window.location.hash='group-summary'">
         <div class="kpi-card-header">
@@ -87,15 +103,15 @@ class DashboardPage {
           <div class="kpi-card-icon">❌</div>
         </div>
         <div class="kpi-card-value">${bad}</div>
-        <div class="kpi-card-sub">${Math.round((bad / total) * 100)}% of total</div>
+        <div class="kpi-card-sub">${total > 0 ? Math.round((bad / total) * 100) : 0}% of total</div>
       </div>
-      <div class="kpi-card kpi-card--partial" onclick="window.location.hash='group-summary'">
+      <div class="kpi-card kpi-card--not-filled" onclick="window.location.hash='group-summary'">
         <div class="kpi-card-header">
-          <span class="kpi-card-label">Partially Good</span>
-          <div class="kpi-card-icon">⚠️</div>
+          <span class="kpi-card-label">Not Filled</span>
+          <div class="kpi-card-icon">📭</div>
         </div>
-        <div class="kpi-card-value">${partial}</div>
-        <div class="kpi-card-sub">${Math.round((partial / total) * 100)}% of total</div>
+        <div class="kpi-card-value">${not_filled}</div>
+        <div class="kpi-card-sub">${total > 0 ? Math.round((not_filled / total) * 100) : 0}% of total</div>
       </div>
       <div class="kpi-card kpi-card--score">
         <div class="kpi-card-header">
@@ -112,437 +128,128 @@ class DashboardPage {
   renderCharts(data) {
     if (!data || data.length === 0) return;
 
-
-    const isDark =
-      document.documentElement.getAttribute('data-theme') === 'dark';
-
-
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     const textColor = isDark ? '#CBD5E1' : '#475569';
-    const gridColor = isDark ? '#334155' : '#E2E8F0';
-
 
     Chart.defaults.color = textColor;
     Chart.defaults.font.family = "'Inter', sans-serif";
 
-
-    // Destroy previous charts if page reloads
+    // Destroy previous chart if page reloads
     if (this.pieChartInstance) {
       this.pieChartInstance.destroy();
     }
 
-    if (this.barChartInstance) {
-      this.barChartInstance.destroy();
-    }
+    const pieCanvas = document.getElementById('pieChart');
+    const zoneFilter = document.getElementById('chart-zone-filter');
 
+    const updateChart = () => {
+      const selectedZone = zoneFilter.value;
+      
+      // Filter data by zone
+      const filteredData = selectedZone === 'All' 
+        ? data 
+        : data.filter(inc => inc.zone === selectedZone);
 
+      let good = 0;
+      let bad = 0;
+      let needs_improvement = 0;
+      let not_filled = 0;
 
-    /*
-    =====================================================
-        CLOSE NOTES DISTRIBUTION - DOUGHNUT CHART
-    =====================================================
-    */
+      filteredData.forEach(inc => {
+        if (inc.final_category === 'Good') good++;
+        else if (inc.final_category === 'Bad') bad++;
+        else if (inc.final_category === 'Needs Improvement') needs_improvement++;
+        else if (inc.final_category === 'Not Filled') not_filled++;
+      });
 
+      const currentTotal = filteredData.length;
 
-    let good = 0;
-    let bad = 0;
-    let partial = 0;
-
-
-    data.forEach(inc => {
-
-      if (inc.final_category === 'Good') {
-        good++;
+      if (this.pieChartInstance) {
+        this.pieChartInstance.destroy();
       }
-      else if (inc.final_category === 'Bad') {
-        bad++;
-      }
-      else {
-        partial++;
-      }
 
-    });
-
-
-    const total = data.length;
-
-
-    const pieCanvas =
-      document.getElementById('pieChart');
-
-
-    this.pieChartInstance = new Chart(
-      pieCanvas,
-      {
-
+      this.pieChartInstance = new Chart(pieCanvas, {
         type: 'doughnut',
-
         data: {
-
           labels: [
             'Good Quality',
+            'Needs Improvement',
             'Bad Quality',
-            'Partially Good'
+            'Not Filled'
           ],
-
-          datasets: [
-            {
-
-              data: [
-                good,
-                bad,
-                partial
-              ],
-
-
-              backgroundColor: [
-                '#22C55E',
-                '#EF4444',
-                '#F97316'
-              ],
-
-
-              hoverBackgroundColor: [
-                '#16A34A',
-                '#DC2626',
-                '#EA580C'
-              ],
-
-
-              borderWidth: 0,
-
-              spacing: 6,
-
-              borderRadius: 10
-
-            }
-          ]
-
+          datasets: [{
+            data: [good, needs_improvement, bad, not_filled],
+            backgroundColor: [
+              '#22C55E',
+              '#F97316',
+              '#EF4444',
+              '#94A3B8'
+            ],
+            hoverBackgroundColor: [
+              '#16A34A',
+              '#EA580C',
+              '#DC2626',
+              '#64748B'
+            ],
+            borderWidth: 0,
+            spacing: 6,
+            borderRadius: 10
+          }]
         },
-
-
         options: {
-
           responsive: true,
-
           maintainAspectRatio: false,
-
-
           cutout: '72%',
-
-
           animation: {
             animateRotate: true,
-            duration: 1200
+            duration: 1000
           },
-
-
           plugins: {
-
             legend: {
-
               position: 'bottom',
-
               labels: {
                 padding: 20,
                 usePointStyle: true
               }
-
             },
-
-
             tooltip: {
-
               callbacks: {
-
                 label: function (context) {
-
-                  const value =
-                    context.raw;
-
-
-                  const percentage =
-                    ((value / total) * 100)
-                      .toFixed(1);
-
-
+                  const value = context.raw;
+                  const percentage = currentTotal > 0 
+                    ? ((value / currentTotal) * 100).toFixed(1)
+                    : 0;
                   return `${value} incidents (${percentage}%)`;
-
                 }
-
               }
-
             }
-
           }
-
         },
-
-
         plugins: [{
-
           id: 'centerText',
-
           beforeDraw(chart) {
-
-            const {
-              width,
-              height,
-              ctx
-            } = chart;
-
-
+            const { width, height, ctx } = chart;
             ctx.restore();
+            ctx.font = "bold 28px Inter";
+            ctx.fillStyle = textColor;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(currentTotal, width / 2, height / 2 - 8);
 
-
-            ctx.font =
-              "bold 28px Inter";
-
-
-            ctx.fillStyle =
-              textColor;
-
-
-            ctx.textAlign =
-              "center";
-
-
-            ctx.textBaseline =
-              "middle";
-
-
-            ctx.fillText(
-              total,
-              width / 2,
-              height / 2 - 8
-            );
-
-
-            ctx.font =
-              "14px Inter";
-
-
-            ctx.fillStyle =
-              "#64748B";
-
-
-            ctx.fillText(
-              "Incidents",
-              width / 2,
-              height / 2 + 22
-            );
-
-
+            ctx.font = "14px Inter";
+            ctx.fillStyle = "#64748B";
+            ctx.fillText("Incidents", width / 2, height / 2 + 22);
             ctx.save();
-
           }
-
         }]
+      });
+    };
 
-      }
-    );
+    // Initial draw
+    updateChart();
 
-
-
-
-
-    /*
-    =====================================================
-        QUALITY BY ASSIGNMENT GROUP
-        HORIZONTAL STACKED BAR
-    =====================================================
-    */
-
-
-    const groups = {};
-
-
-    data.forEach(inc => {
-
-
-      const group =
-        inc.assignment_group || "Unknown";
-
-
-      if (!groups[group]) {
-
-        groups[group] = {
-          good: 0,
-          bad: 0,
-          partial: 0
-        };
-
-      }
-
-
-      if (inc.final_category === 'Good') {
-
-        groups[group].good++;
-
-      }
-      else if (inc.final_category === 'Bad') {
-
-        groups[group].bad++;
-
-      }
-      else {
-
-        groups[group].partial++;
-
-      }
-
-
-    });
-
-
-
-    // Sort by bad quality first
-    const sortedGroups =
-      Object.entries(groups)
-        .sort(
-          (a, b) =>
-            b[1].bad - a[1].bad
-        )
-        .slice(0, 10);
-
-
-
-    const labels =
-      sortedGroups.map(x => x[0]);
-
-
-    const goodData =
-      sortedGroups.map(x => x[1].good);
-
-
-    const badData =
-      sortedGroups.map(x => x[1].bad);
-
-
-    const partialData =
-      sortedGroups.map(x => x[1].partial);
-
-
-
-    const barCanvas =
-      document.getElementById('barChart');
-
-
-
-    this.barChartInstance =
-      new Chart(
-        barCanvas,
-        {
-
-          type: 'bar',
-
-
-          data: {
-
-
-            labels,
-
-
-            datasets: [
-
-
-              {
-                label: 'Good',
-                data: goodData,
-                backgroundColor: '#22C55E',
-                borderRadius: 8
-              },
-
-
-              {
-                label: 'Bad',
-                data: badData,
-                backgroundColor: '#EF4444',
-                borderRadius: 8
-              },
-
-
-              {
-                label: 'Partially Good',
-                data: partialData,
-                backgroundColor: '#F97316',
-                borderRadius: 8
-              }
-
-            ]
-
-          },
-
-
-          options: {
-
-
-            indexAxis: 'y',
-
-
-            responsive: true,
-
-
-            maintainAspectRatio: false,
-
-
-            scales: {
-
-
-              x: {
-
-                stacked: true,
-
-                grid: {
-                  color: gridColor
-                }
-
-              },
-
-
-              y: {
-
-                stacked: true,
-
-                grid: {
-                  display: false
-                }
-
-              }
-
-
-            },
-
-
-            plugins: {
-
-
-              legend: {
-
-                position: 'bottom',
-
-                labels: {
-                  usePointStyle: true
-                }
-
-              },
-
-
-              tooltip: {
-
-                mode: 'index',
-
-                intersect: false
-
-              }
-
-            }
-
-
-          }
-
-        }
-
-      );
-
+    // Redraw on filter change
+    zoneFilter.addEventListener('change', updateChart);
   }
+
 }

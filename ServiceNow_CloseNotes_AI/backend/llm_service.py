@@ -98,7 +98,7 @@ class LLMService:
 
             {{
             "incident_number": "{incident_number}",
-            "category": "Good|Bad|Partially Good",
+            "category": "Good|Bad|Needs Improvement",
             "confidence_score": 0,
             "quality_score": 0,
             "missing_sections": [],
@@ -182,7 +182,7 @@ class LLMService:
     def _get_fallback_response(self, incident_number: str) -> LLMResponse:
         return LLMResponse(
             incident_number=incident_number,
-            category="Partially Good",
+            category="Needs Improvement",
             confidence_score=0,
             quality_score=50,
             missing_sections=[],

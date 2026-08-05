@@ -45,7 +45,7 @@ Bad:
 - Missing multiple sections.
 - No documentation or related records.
 
-Partially Good:
+Needs Improvement:
 - Template mostly followed.
 - One or two sections missing.
 - Moderate technical quality.
@@ -92,7 +92,7 @@ If category is Good:
 - Preserve useful information.
 - Rewrite professionally.
 
-If category is Partially Good:
+If category is Needs Improvement:
 - Keep available information.
 - Complete missing sections.
 
@@ -112,7 +112,7 @@ Required JSON schema:
 
 {
   "incident_number": "<incident_number_from_input>",
-  "category": "Good|Bad|Partially Good",
+  "category": "Good|Bad|Needs Improvement",
   "confidence_score": <number 0-100>,
   "quality_score": <number 0-100>,
   "missing_sections": [],

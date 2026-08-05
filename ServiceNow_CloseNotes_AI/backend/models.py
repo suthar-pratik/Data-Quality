@@ -22,3 +22,5 @@ class IncidentRecord(BaseModel):
     root_cause: Optional[str] = None
     close_notes: str
     actual_category: Optional[str] = None
+    zone: Optional[str] = ""
+

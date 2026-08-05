@@ -25,7 +25,7 @@ This enterprise application evaluates the quality of ServiceNow incident close n
    ```
 
 ## Generating the Dataset
-To artificially create a test dataset with bad/partially good close notes (or to process an existing one):
+To artificially create a test dataset with bad/Needs Improvement/good close notes (or to process an existing one):
 ```bash
 cd backend
 python excel_processor.py
